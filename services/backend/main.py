@@ -1,17 +1,24 @@
 import json
+import os
+import uuid
 import urllib.parse
 from typing import List, Optional
 import requests
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from database import engine, Base, get_db
 import models
+from comfy_client import generate_local_image
 
 # Initialize SQLite tables
 Base.metadata.create_all(bind=engine)
+
+# Create static directories
+os.makedirs("static/images", exist_ok=True)
 
 app = FastAPI(title="Local Flashcards API")
 
@@ -24,10 +31,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Mount static files to serve generated images
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
 # Ollama local configuration
-OLLAMA_URL = "http://localhost:11434/api/generate"
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
 MODEL_NAME = "gemma4:latest"
-TIME_OUT = 600
+TIME_OUT = 1200
 # --- PYDANTIC SCHEMAS ---
 
 class DeckCreate(BaseModel):
@@ -302,7 +312,7 @@ def sync_local_data(payload: SyncPayload, db: Session = Depends(get_db)):
     return {"status": "success", "message": "Synchronization completed successfully"}
 
 @app.post("/api/cards/generate")
-def generate_cards(data: CardGenRequest):
+def generate_cards(data: CardGenRequest, request: Request):
     # Prompt requesting JSON format
     prompt = f"""Eres un tutor educativo. Genera {data.count} tarjetas didácticas sobre el tema: '{data.topic}'.
 Genera una mezcla de tarjetas tipo 'cloze' (para completar huecos usando la sintaxis {{{{c1::respuesta}}}}) y tipo 'standard' (pregunta/respuesta).
@@ -315,19 +325,19 @@ Responde EXCLUSIVAMENTE en formato JSON con la siguiente estructura de ejemplo (
       "front_text": "El concepto de ______ es...",
       "back_text": "Explicación breve del concepto.",
       "emoji": "🧠",
-      "image_keyword": "brain"
+      "image_prompt": "highly detailed 3d digital illustration of a glowing human brain, clean dark background"
     }},
     {{
       "card_type": "standard",
       "front_text": "¿Cuál es la capital de Francia?",
       "back_text": "La capital de Francia es París.",
       "emoji": "🗼",
-      "image_keyword": "paris"
+      "image_prompt": "beautiful digital drawing of the eiffel tower in paris, sunset lighting"
     }}
   ]
 }}
 """
-    model = MODEL_NAME
+    model = data.model if data.model else MODEL_NAME
     try:
         print("Aca se inicia la peticion a Ollama...........................")
         response = requests.post(
@@ -355,18 +365,28 @@ Responde EXCLUSIVAMENTE en formato JSON con la siguiente estructura de ejemplo (
             raise HTTPException(status_code=500, detail=f"Failed to parse JSON from Ollama: {response_text}. Error: {str(parse_err)}")
             
         cards = parsed_data.get("cards", [])
+        base_url = str(request.base_url).rstrip("/")
         
-        # Enrich cards with LoremFlickr images based on image_keyword
+        # Generate images using ComfyUI client based on image_prompt
         for card in cards:
-            keyword = card.get("image_keyword")
-            if keyword:
-                card["image_url"] = f"https://loremflickr.com/600/400/{urllib.parse.quote(keyword)}"
+            img_prompt = card.get("image_prompt")
+            if img_prompt:
+                uuid_name = str(uuid.uuid4())
+                output_filename = f"{uuid_name}.png"
+                output_path = os.path.join("static", "images", output_filename)
+                
+                # Call comfyui local image generator
+                comfy_res = generate_local_image(img_prompt, output_path)
+                if comfy_res:
+                    card["image_url"] = f"{base_url}/static/images/{output_filename}"
+                else:
+                    card["image_url"] = None
             else:
                 card["image_url"] = None
                 
             # Remove temp field
-            if "image_keyword" in card:
-                del card["image_keyword"]
+            if "image_prompt" in card:
+                del card["image_prompt"]
                 
         return {"cards": cards}
         
