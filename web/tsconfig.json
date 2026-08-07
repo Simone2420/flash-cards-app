@@ -20,7 +20,9 @@
     ],
     "paths": {
       "@/*": ["./*"],
-      "@shared/*": ["../shared/*"]
+      "@shared/*": ["../shared/*"],
+      "@shared": ["../shared/index"],
+      "ts-fsrs": ["./node_modules/ts-fsrs"]
     }
   },
   "include": [
