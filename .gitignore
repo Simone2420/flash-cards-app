@@ -1,0 +1,25 @@
+# Dependency directories
+node_modules/
+
+# Build outputs
+dist/
+.next/
+out/
+.expo/
+web-build/
+
+# Local databases and configs
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.local
+
+# Python files
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Log files
+*.log
