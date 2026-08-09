@@ -5,7 +5,9 @@ import time
 from typing import Optional
 import requests
 
-COMFYUI_URL = os.getenv("COMFYUI_URL", "http://localhost:8188")
+from config import settings
+
+COMFYUI_URL = settings.COMFYUI_URL
 WORKFLOW_FILE = os.path.join(os.path.dirname(__file__), "workflow_api.json")
 
 def generate_local_image(prompt_text: str, output_path: str) -> Optional[str]:
