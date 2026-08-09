@@ -10,6 +10,7 @@ from repositories import DeckRepository, CardRepository, ReviewLogRepository
 from models import Deck, Card, ReviewLog
 from schemas import SyncPayload, CardGenRequest
 from comfy_client import generate_local_image
+from fast_image_client import generate_fast_image
 
 from config import settings
 
@@ -54,22 +55,22 @@ class RequestService:
 class ImageService: 
     @staticmethod    
     def save_image(image_prompt: Optional[str], base_url: str) -> Optional[str]:
-        if not image_prompt:
+        if not image_prompt or settings.IMAGE_GENERATOR_TYPE == "none":
             return None
-        return ImageGeneratorServiceWithComfy.generate_image(image_prompt, base_url)
-
-
-class ImageGeneratorServiceWithComfy: 
-    @staticmethod   
-    def generate_image(prompt: str, base_url: str) -> Optional[str]:
-        if prompt:
-            uuid_name = str(uuid.uuid4())
-            output_filename = f"{uuid_name}.png"
-            output_path = os.path.join("static", "images", output_filename)
+        
+        uuid_name = str(uuid.uuid4())
+        output_filename = f"{uuid_name}.png"
+        output_path = os.path.join("static", "images", output_filename)
+        
+        if settings.IMAGE_GENERATOR_TYPE == "fast_image":
+            image_filename = generate_fast_image(image_prompt, output_path)
+        elif settings.IMAGE_GENERATOR_TYPE == "comfyui":
+            image_filename = generate_local_image(image_prompt, output_path)
+        else:
+            image_filename = generate_fast_image(image_prompt, output_path)
             
-            image_filename = generate_local_image(prompt, output_path)
-            if image_filename:
-                return f"{base_url}/static/images/{output_filename}"
+        if image_filename:
+            return f"{base_url}/static/images/{output_filename}"
         return None
 
 
