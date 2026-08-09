@@ -11,6 +11,8 @@ from models import Deck, Card, ReviewLog
 from schemas import SyncPayload, CardGenRequest
 from comfy_client import generate_local_image
 from fast_image_client import generate_fast_image
+from pollinations_client import generate_pollinations_image
+from groq_client import generate_groq_cards
 
 from config import settings
 
@@ -22,24 +24,33 @@ TIME_OUT = settings.OLLAMA_TIMEOUT
 
 class RequestService: 
     def __init__(self, model_name: Optional[str] = None, prompt: str = ""):
-        self.model_name = model_name if model_name else MODEL_NAME
+        self.model_name = model_name
         self.prompt = prompt
 
     def invoke_model(self):
+        # 1. Groq Cloud LLM (Default)
+        if settings.LLM_PROVIDER == "groq":
+            return generate_groq_cards(self.prompt, self.model_name)
+            
+        # 2. Local Ollama Fallback
         try:
             print("Iniciando petición a Ollama...")
+            model = self.model_name if self.model_name else settings.OLLAMA_MODEL
             response = requests.post(
-                OLLAMA_URL,
+                settings.OLLAMA_URL,
                 json={
-                    "model": self.model_name,
+                    "model": model,
                     "prompt": self.prompt,
                     "format": "json",
                     "stream": False
                 },
-                timeout=TIME_OUT
+                timeout=settings.OLLAMA_TIMEOUT
             )
             print("Finalizada petición a Ollama...")
-            return response, response.status_code
+            if response.status_code != 200:
+                raise HTTPException(status_code=response.status_code, detail=f"Ollama error: {response.text}")
+            data = response.json()
+            return data.get("response", ""), 200
         except requests.exceptions.ConnectionError:
             raise HTTPException(
                 status_code=503,
@@ -62,12 +73,14 @@ class ImageService:
         output_filename = f"{uuid_name}.png"
         output_path = os.path.join("static", "images", output_filename)
         
-        if settings.IMAGE_GENERATOR_TYPE == "fast_image":
+        if settings.IMAGE_GENERATOR_TYPE == "pollinations":
+            image_filename = generate_pollinations_image(image_prompt, output_path)
+        elif settings.IMAGE_GENERATOR_TYPE == "fast_image":
             image_filename = generate_fast_image(image_prompt, output_path)
         elif settings.IMAGE_GENERATOR_TYPE == "comfyui":
             image_filename = generate_local_image(image_prompt, output_path)
         else:
-            image_filename = generate_fast_image(image_prompt, output_path)
+            image_filename = generate_pollinations_image(image_prompt, output_path)
             
         if image_filename:
             return f"{base_url}/static/images/{output_filename}"
@@ -168,18 +181,15 @@ Responde EXCLUSIVAMENTE en formato JSON con la siguiente estructura de ejemplo (
 }}
 """
         req_service = RequestService(model_name=data.model, prompt=prompt)
-        response, status_code = req_service.invoke_model()
+        response_text, status_code = req_service.invoke_model()
         
         if status_code != 200:
-            raise HTTPException(status_code=status_code, detail=f"Ollama returned error status: {status_code}")
+            raise HTTPException(status_code=status_code, detail=f"Error en generación de tarjetas: {status_code}")
             
-        response_data = response.json()
-        response_text = response_data.get("response", "")
-        
         try: 
             parsed_data = json.loads(response_text)
         except Exception as parse_err:
-            raise HTTPException(status_code=500, detail=f"Error al parsear JSON de Ollama: {str(parse_err)}")
+            raise HTTPException(status_code=500, detail=f"Error al parsear JSON del modelo: {str(parse_err)}")
             
         cards = parsed_data.get("cards", [])
         
