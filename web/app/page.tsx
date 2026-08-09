@@ -199,7 +199,7 @@ export default function Home() {
         if (res.status === 504) {
           alert('El backend devolvió un error de timeout');
         }
-        else{
+        else {
           throw new Error('El backend devolvió un error de generación');
         }
       }

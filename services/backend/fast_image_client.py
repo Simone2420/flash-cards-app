@@ -22,7 +22,7 @@ def generate_fast_image(prompt_text: str, output_path: str) -> Optional[str]:
                 "width": 512,
                 "height": 512
             },
-            timeout=30
+            timeout=120
         )
         if res.status_code == 200:
             os.makedirs(os.path.dirname(output_path), exist_ok=True)
