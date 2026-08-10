@@ -20,7 +20,7 @@ try:
         FAST_IMAGE_URL: str = "http://localhost:8010"
         COMFYUI_URL: str = "http://localhost:8188"
         COMFYUI_TIMEOUT: int = 480
-        POLLINATIONS_MODEL: str = "flux"
+        POLLINATIONS_MODEL: str = "turbo"
 
         class Config:
             env_file = ".env"
@@ -47,6 +47,6 @@ except Exception:
         FAST_IMAGE_URL: str = os.getenv("FAST_IMAGE_URL", "http://localhost:8010")
         COMFYUI_URL: str = os.getenv("COMFYUI_URL", "http://localhost:8188")
         COMFYUI_TIMEOUT: int = int(os.getenv("COMFYUI_TIMEOUT", "480"))
-        POLLINATIONS_MODEL: str = os.getenv("POLLINATIONS_MODEL", "flux")
+        POLLINATIONS_MODEL: str = os.getenv("POLLINATIONS_MODEL", "turbo")
 
     settings = Settings()

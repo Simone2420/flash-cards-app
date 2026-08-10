@@ -8,18 +8,18 @@ from config import settings
 
 def generate_pollinations_image(prompt_text: str, output_path: str) -> Optional[str]:
     """
-    Downloads an AI generated illustration from Pollinations.ai (Flux)
+    Downloads an AI generated illustration from Pollinations.ai (Turbo / Flux)
     and saves the binary image to output_path.
     """
     try:
         encoded_prompt = urllib.parse.quote(prompt_text)
         seed = random.randint(1, 9999999)
-        model = settings.POLLINATIONS_MODEL  # 'flux' or 'turbo'
+        model = settings.POLLINATIONS_MODEL if settings.POLLINATIONS_MODEL else "turbo"
         
         url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=512&height=512&nologo=true&model={model}&seed={seed}"
         print(f"Descargando imagen de Pollinations.ai ({model})...")
         
-        res = requests.get(url, timeout=30)
+        res = requests.get(url, timeout=15)
         if res.status_code == 200:
             os.makedirs(os.path.dirname(output_path), exist_ok=True)
             with open(output_path, "wb") as f:
