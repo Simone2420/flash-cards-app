@@ -30,7 +30,10 @@ class RequestService:
     def invoke_model(self):
         # 1. Groq Cloud LLM (Default)
         if settings.LLM_PROVIDER == "groq":
-            return generate_groq_cards(self.prompt, self.model_name)
+            try:
+                return generate_groq_cards(self.prompt, self.model_name)
+            except Exception as e:
+                print(f"Groq API no disponible ({str(e)}). Conmutando automáticamente a Ollama local...")
             
         # 2. Local Ollama Fallback
         try:
@@ -75,6 +78,10 @@ class ImageService:
         
         if settings.IMAGE_GENERATOR_TYPE == "pollinations":
             image_filename = generate_pollinations_image(image_prompt, output_path)
+            # Fallback a fast-image local si la descarga de la nube falla
+            if not image_filename:
+                print("Pollinations falló. Conmutando a fast-image local...")
+                image_filename = generate_fast_image(image_prompt, output_path)
         elif settings.IMAGE_GENERATOR_TYPE == "fast_image":
             image_filename = generate_fast_image(image_prompt, output_path)
         elif settings.IMAGE_GENERATOR_TYPE == "comfyui":

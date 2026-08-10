@@ -18,7 +18,11 @@ def generate_groq_cards(prompt_text: str, model_name: Optional[str] = None) -> T
             detail="GROQ_API_KEY no configurada. Por favor añade tu clave en el archivo .env"
         )
         
-    model = model_name if model_name else settings.GROQ_MODEL
+    # Si el frontend envía un tag de modelo local de Ollama (ej. 'gemma4:latest'), usar el modelo Groq configurado
+    if not model_name or ":" in model_name or model_name.startswith("gemma4"):
+        model = settings.GROQ_MODEL
+    else:
+        model = model_name
     
     headers = {
         "Authorization": f"Bearer {settings.GROQ_API_KEY}",
