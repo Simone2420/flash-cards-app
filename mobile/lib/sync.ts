@@ -1,6 +1,6 @@
 import { db, MobileDeck, MobileCard, MobileReviewLog } from './db';
 
-const BACKEND_URL = 'http://10.53.166.78:8000';
+const BACKEND_URL = 'http://10.199.211.103:8000';
 
 export async function syncWithBackend(): Promise<{ success: boolean; message: string }> {
   try {

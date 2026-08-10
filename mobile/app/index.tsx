@@ -225,7 +225,7 @@ export default function App() {
     if (!topic.trim() || !selectedDeck) return;
     setIsGenerating(true);
     try {
-      const res = await fetch('http://10.53.166.78:8000/api/cards/generate', {
+      const res = await fetch('http://10.199.211.103:8000/api/cards/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

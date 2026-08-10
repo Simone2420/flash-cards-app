@@ -21,6 +21,7 @@ try:
         COMFYUI_URL: str = "http://localhost:8188"
         COMFYUI_TIMEOUT: int = 480
         POLLINATIONS_MODEL: str = "turbo"
+        POLLINATIONS_TIMEOUT: int = 60
 
         class Config:
             env_file = ".env"
@@ -48,5 +49,6 @@ except Exception:
         COMFYUI_URL: str = os.getenv("COMFYUI_URL", "http://localhost:8188")
         COMFYUI_TIMEOUT: int = int(os.getenv("COMFYUI_TIMEOUT", "480"))
         POLLINATIONS_MODEL: str = os.getenv("POLLINATIONS_MODEL", "turbo")
+        POLLINATIONS_TIMEOUT: int = int(os.getenv("POLLINATIONS_TIMEOUT", "60"))
 
     settings = Settings()
